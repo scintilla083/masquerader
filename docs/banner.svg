@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Masquerader: the wallet that never signs">
+  <rect width="1200" height="320" rx="28" fill="#f2f3f5"/>
+  <g transform="translate(110 82)">
+    <path d="M140 34C104 4 44-4 4 14c-8 4-10 12-8 22 8 62 40 112 88 112 28 0 40-22 56-22s28 22 56 22c48 0 80-50 88-112 2-10 0-18-8-22-40-18-100-10-136 20z" fill="#4a5158"/>
+    <path d="M40 66c20-22 54-18 68 8-18 20-54 18-68-8zM240 66c-20-22-54-18-68 8 18 20 54 18 68-8z" fill="#f2f3f5"/>
+  </g>
+  <g font-family="Segoe UI, Helvetica Neue, Helvetica, Arial, sans-serif">
+    <text x="470" y="158" font-size="76" font-weight="700" fill="#2c3034">Masquerader</text>
+    <text x="474" y="212" font-size="30" fill="#626970">The wallet that connects, listens and never signs.</text>
+  </g>
+</svg>

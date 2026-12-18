@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Masquerader</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f2f3f5; --panel: #fff; --field: #f7f8f9; --hover: #eceef0; --line: #e2e5e8;
+  --text: #2c3034; --dim: #626970; --accent: #4a5158; --on-accent: #fff;
+  --danger: #ad4339; --danger-bg: #faeeec; --warn: #85621d; --warn-bg: #f9f3e4;
+  --shadow: 0 1px 2px rgb(30 40 50 / .04), 0 4px 16px rgb(30 40 50 / .05);
+  --mono: ui-monospace, "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: none; }
+button { white-space: nowrap; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 6px 14px; cursor: pointer; transition: background-color .15s; }
+button:hover { background: var(--hover); }
+button:disabled { opacity: .5; cursor: default; }
+button.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+button.main:hover { background: #3a4046; }
+button.link { border: 0; background: none; padding: 2px 6px; color: var(--dim); }
+button.link:hover { color: var(--text); }
+input, textarea, select { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+h1 { font-size: 17px; margin: 0; } h2 { font-size: 14px; margin: 0; }
+.mono { font-family: var(--mono); font-size: 12.5px; overflow-wrap: anywhere; }
+.dim { color: var(--dim); } .small { font-size: 13px; }
+.row { display: flex; gap: 8px; align-items: center; } .grow { flex: 1; min-width: 0; }
+.wrap { flex-wrap: wrap; }
+#layout { display: grid; grid-template-columns: 400px minmax(0, 1fr); min-height: 100vh; }
+aside { border-right: 1px solid var(--line); background: var(--panel); padding: 16px; display: flex; flex-direction: column; gap: 22px; height: 100vh; position: sticky; top: 0; overflow: auto; }
+aside section { display: grid; gap: 8px; }
+main { padding: 20px 24px; display: grid; gap: 18px; align-content: start; max-width: 1080px; }
+.item { white-space: normal; display: block; width: 100%; text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); cursor: pointer; }
+.item[aria-pressed=true], .item[aria-current=true] { border-color: #a9b0b7; background: var(--hover); }
+.wallet { position: relative; } .wallet > .remove { position: absolute; right: 4px; top: 4px; }
+#connect { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 16px; display: grid; gap: 12px; }
+body.drag #connect { border-color: var(--accent); border-style: dashed; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 14px 16px; display: grid; gap: 10px; }
+.card.danger h2 { color: var(--danger); } .card.sign h2 { color: var(--warn); }
+.card dl { display: grid; grid-template-columns: minmax(90px, max-content) minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+.card dt { color: var(--dim); max-width: 260px; overflow-wrap: anywhere; } .card dd { margin: 0; white-space: pre-wrap; }
+.note { color: var(--dim); font-family: system-ui, sans-serif; } .note.alarm { color: var(--danger); font-weight: 600; }
+.badge { font-size: 12.5px; background: var(--hover); color: var(--dim); border-radius: 99px; padding: 2px 10px; white-space: nowrap; }
+.badge.wait { color: var(--warn); background: var(--warn-bg); } .badge.on { color: var(--on-accent); background: var(--accent); }
+#cards { display: grid; gap: 12px; }
+pre { margin: 0; background: var(--field); border-radius: 10px; padding: 10px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
+#log { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+#log details { border-bottom: 1px solid var(--line); padding: 6px 12px; } #log details:last-child { border: 0; }
+#log summary { cursor: pointer; }
+.alert { background: var(--danger-bg); color: var(--danger); border-radius: 12px; padding: 10px 14px; }
+#toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--on-accent); padding: 10px 18px; border-radius: 12px; box-shadow: var(--shadow); max-width: 90vw; z-index: 2; }
+/* Small window (/mini): one tab at a time instead of the side panel. */
+#tabs { display: none; }
+.mini { font-size: 13.5px; } .mini .mono { font-size: 12px; }
+.mini #tabs { display: flex; gap: 4px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 1; }
+.mini #tabs button { border-color: transparent; padding: 4px 14px; } .mini #tabs button[aria-current=true] { background: var(--hover); font-weight: 600; }
+.mini #layout { display: block; min-height: 0; }
+.mini aside { display: contents; } .mini aside > * { display: none !important; }
+.mini[data-tab=wallets] #wallets-box, .mini[data-tab=sessions] #sessions-box, .mini[data-tab=settings] #settings { display: grid !important; padding: 12px; }
+.mini:not([data-tab=requests]) main { display: none; }
+.mini main { padding: 10px 12px; gap: 10px; max-width: none; }
+.mini #connect { padding: 10px; gap: 8px; } .mini #connect label[for=uri] { display: none; }
+.mini .card { padding: 10px 12px; gap: 7px; } .mini .card dl { gap: 2px 12px; }
+.mini input, .mini textarea, .mini select { padding: 5px 8px; } .mini button:not(.link, .item) { padding: 4px 11px; }
+.mini #session { gap: 6px !important; }
+@media (max-width: 900px) { #layout { grid-template-columns: minmax(0, 1fr); } aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); } main { padding: 16px; } }
+</style>
+</head>
+<body>
+<nav id="tabs"><button data-tab="requests">Requests</button><button data-tab="wallets">Wallets</button><button data-tab="sessions">Sessions</button><button data-tab="settings">Settings</button></nav>
+<div id="layout">
+<aside>
+  <div class="row"><h1 class="grow">Masquerader</h1><button class="link" id="settings-toggle" aria-expanded="false">Settings</button></div>
+  <section id="settings" hidden>
+    <label>Project ID (cloud.reown.com)<input id="project-id" class="mono" spellcheck="false" autocomplete="off"></label>
+    <label>Wallet the site will see<select id="wallet-name"></select></label>
+    <button id="settings-save">Save</button>
+  </section>
+  <section id="wallets-box">
+    <h2>Wallets</h2>
+    <textarea id="wallet-input" rows="2" class="mono" spellcheck="false" placeholder="Paste addresses, one per line, with an optional label"></textarea>
+    <button id="wallet-add">Add</button>
+    <div id="wallets" style="display:grid;gap:8px"></div>
+  </section>
+  <section id="sessions-box"><h2>Sessions</h2><div id="sessions" style="display:grid;gap:8px"></div></section>
+</aside>
+<main>
+  <form id="connect">
+    <label for="uri"><strong>WalletConnect link</strong></label>
+    <div class="row"><input id="uri" class="mono" spellcheck="false" autocomplete="off" placeholder="wc:… or paste a QR code screenshot here (Ctrl+V)"><button type="button" id="qr-pick">QR from file</button><input type="file" id="qr-file" accept="image/*" hidden></div>
+    <div class="row wrap"><div class="grow small" id="chosen"></div><button class="main">Connect</button></div>
+  </form>
+  <div id="error" class="alert" role="alert" hidden></div>
+  <div id="session" hidden style="display:grid;gap:14px">
+    <div class="row wrap"><div class="grow"><strong id="dapp"></strong> <span id="status" class="badge"></span><div id="dapp-url" class="mono dim"></div></div>
+      <a id="download"><button type="button" tabindex="-1">Download log</button></a><button id="stop">Disconnect</button></div>
+    <div id="reason" class="small"></div>
+    <div id="need" class="alert row wrap" hidden><span class="grow">Select a suitable wallet under Wallets, then confirm.</span><button id="need-ok" class="main">Connect selected</button></div>
+  </div>
+  <div id="mode-row" class="row wrap"><label for="mode">On a signature request</label><select id="mode" style="width:auto">
+    <option value="ask">ask me</option><option value="reject">always reject</option><option value="fake">always send a fake signature (zeros)</option></select></div>
+  <div id="cards"></div>
+  <details id="log-box" hidden><summary>Full log (<span id="log-count"></span>)</summary><div id="log" style="margin-top:10px"></div></details>
+</main>
+</div>
+<div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+// Everything shown here may come from a hostile site: text goes in through textContent only.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child != null));
+  return node;
+};
+const FAMILY = { evm: 'EVM', tron: 'TRON', solana: 'Solana' };
+const STATUS = { connecting: 'connecting', waiting_proposal: 'waiting for site', needs_wallet: 'needs wallet', connected: 'connected', ended: 'ended' };
+const EVENT = {
+  start: 'Started', relay: 'Relay connection', paired: 'Link accepted', pair_err: 'Link failed',
+  proposal: 'Site asked to connect', needs_wallet: 'Wallet missing', approved: 'Connection approved',
+  approve_err: 'Approval failed', settled: 'Session open', request: 'Site request', responded: 'Answer sent',
+  respond_err: 'Answer not sent', send_err: 'Message not sent', session_delete: 'Site closed the session',
+  wc_message: 'Protocol message', bad_message: 'Unreadable message', mode: 'Answer mode', end: 'Ended',
+};
+const selected = {};   // family -> address
+const balances = {};   // address -> text
+let state = { wallets: [], sessions: [], settings: {}, wallet_names: [] };
+let current = null, events = [], loading = false, toastTimer;
+
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500);
+}
+async function api(path, method = 'GET', body) {
+  const raw = typeof body === 'string' || body instanceof Blob;
+  const headers = body === undefined ? {} : { 'content-type': raw ? 'text/plain' : 'application/json' };
+  const response = await fetch('/api/' + path, { method, headers, body: raw ? body : JSON.stringify(body) });
+  const text = await response.text();
+  let data; try { data = JSON.parse(text); } catch { data = { error: text || response.statusText }; }
+  if (!response.ok) throw new Error(data.error || 'error ' + response.status);
+  return data;
+}
+const guard = (action) => async (event) => {
+  event?.preventDefault?.();
+  $('error').hidden = true;
+  try { await action(event); } catch (error) { $('error').textContent = error.message; $('error').hidden = false; }
+};
+const copy = async (text) => { await navigator.clipboard.writeText(text); toast('Copied'); };
+const time = (iso) => iso ? new Date(iso).toLocaleTimeString('en-GB') : '';
+const chosen = () => Object.values(selected);
+
+function showTab(tab) {
+  document.body.dataset.tab = tab;
+  for (const button of $('tabs').children) button.setAttribute('aria-current', button.dataset.tab === tab);
+}
+$('tabs').onclick = (e) => { if (e.target.dataset.tab) showTab(e.target.dataset.tab); };
+showTab('requests');
+
+// ---- wallets ----
+function renderWallets() {
+  const used = {};
+  for (const s of state.sessions) for (const a of s.wallets) used[a] = (used[a] || 0) + 1;
+  $('wallets').replaceChildren(...state.wallets.map((w) => {
+    const pick = el('button', { className: 'item', type: 'button', onclick: () => {
+      if (selected[w.family] === w.address) delete selected[w.family]; else selected[w.family] = w.address;
+      localStorage.selected = JSON.stringify(selected); renderWallets();
+    } },
+      el('div', { className: 'small' }, FAMILY[w.family] + (w.label ? ' · ' + w.label : '')),
+      el('div', { className: 'mono' }, w.address),
+      el('div', { className: 'small dim' }, balances[w.address] || '', used[w.address] ? ` · already shown to sites: ${used[w.address]}` : ''));
+    pick.setAttribute('aria-pressed', selected[w.family] === w.address);
+    const remove = el('button', { className: 'link remove', type: 'button', textContent: 'Remove', onclick: guard(async () => {
+      await api('wallets/' + w.address, 'DELETE');
+      if (selected[w.family] === w.address) delete selected[w.family];
+      state.wallets = state.wallets.filter((x) => x !== w); renderWallets();
+    }) });
+    return el('div', { className: 'wallet' }, pick, remove);
+  }));
+  $('chosen').textContent = chosen().length ? 'Wallet: ' : 'No wallet selected: connect to see which networks the site asks for.';
+  if (chosen().length) $('chosen').append(el('span', { className: 'mono' }, chosen().join(', ')));
+}
+function loadBalances() {
+  for (const w of state.wallets) {
+    if (w.family === 'solana' || balances[w.address]) continue;
+    balances[w.address] = 'loading balance';
+    api(`wallets/${w.address}/balance`).then((b) => { balances[w.address] = `${b.native} ${b.symbol}, ${b.usdt} USDT`; },
+      () => { balances[w.address] = 'balance unavailable'; }).then(renderWallets);
+  }
+}
+async function addWallets(text) {
+  const result = await api('wallets', 'POST', text);
+  state.wallets = result.wallets;
+  for (const w of state.wallets) if (result.added.includes(w.address)) selected[w.family] = w.address;
+  localStorage.selected = JSON.stringify(selected);
+  renderWallets(); loadBalances();
+  toast(`Addresses added: ${result.added.length}` + (result.skipped ? `, lines without an address: ${result.skipped}` : ''));
+}
+
+// ---- sessions ----
+function renderSessions() {
+  $('sessions').replaceChildren(...state.sessions.map((s) => {
+    const item = el('button', { className: 'item', type: 'button', onclick: guard(() => openSession(s.id)) },
+      el('div', { className: 'row' }, el('span', { className: 'grow' }, s.dapp_name || 'Unnamed site'), badge(s.status)),
+      el('div', { className: 'mono dim' }, s.dapp_url),
+      el('div', { className: 'small dim' }, `${s.started ? new Date(s.started).toLocaleString('en-GB') : ''} · to sign: ${s.signs} · reads: ${s.reads}`));
+    item.setAttribute('aria-current', s.id === current);
+    return item;
+  }));
+  if (!state.sessions.length) $('sessions').textContent = 'Nothing here yet.';
+}
+function badge(status) {
+  return el('span', { className: 'badge' + (status === 'connected' ? ' on' : status === 'needs_wallet' ? ' wait' : '') }, STATUS[status]);
+}
+async function openSession(id) {
+  current = id; events = []; loading = true; showTab('requests');
+  const loaded = await api('sessions/' + id);
+  if (current !== id) return;
+  // Newer events may have arrived live during the request: they keep their own positions.
+  loaded.forEach((event, index) => { events[index] = event; });
+  loading = false; render();
+}
+function render() {
+  renderSessions();
+  if (loading) return;
+  renderSession(); renderCards(); renderLog();
+}
+function renderSession() {
+  const s = state.sessions.find((x) => x.id === current);
+  $('session').hidden = !s;
+  $('mode-row').hidden = !!s && s.status === 'ended';
+  $('mode').value = s ? s.mode : state.settings.mode || 'ask';
+  if (!s) return;
+  $('dapp').textContent = s.dapp_name || (s.status === 'ended' ? 'The site did not connect' : 'Waiting for the site');
+  $('dapp-url').textContent = s.dapp_url;
+  $('status').replaceWith(Object.assign(badge(s.status), { id: 'status' }));
+  $('reason').textContent = s.reason; $('reason').hidden = !s.reason;
+  $('need').hidden = s.status !== 'needs_wallet';
+  $('stop').hidden = s.status === 'ended';
+  $('download').href = `/api/sessions/${s.id}/log`;
+}
+
+// ---- requests ----
+function groupRequests() {
+  const groups = new Map(), answers = new Map();
+  for (const e of events) if (e.type === 'responded') answers.set(JSON.stringify(e.data.response.id), e.data);
+  for (const e of events) {
+    if (e.type !== 'request' || e.decoded.risk === 'read') continue;
+    const { request, chainId } = e.data.params;
+    const key = JSON.stringify([chainId, request]);
+    const group = groups.get(key) || { key, request, chainId, decoded: e.decoded, first: e.t, count: 0, open: [], fake: 0, rejected: 0 };
+    group.count++; group.last = e.t;
+    const answer = answers.get(JSON.stringify(e.data.id));
+    if (!answer) group.open.push(e.data.id); else if (answer.fake) group.fake++; else group.rejected++;
+    groups.set(key, group);
+  }
+  return [...groups.values()].reverse();
+}
+function renderCards() {
+  const live = state.sessions.find((s) => s.id === current)?.status === 'connected';
+  const opened = new Set([...$('cards').querySelectorAll('details[open]')].map((d) => d.dataset.key));
+  const groups = groupRequests();
+  const waiting = live ? groups.filter((g) => g.open.length).length : 0;
+  document.title = (waiting ? `(${waiting}) ` : '') + 'Masquerader';
+  $('cards').replaceChildren(...groups.map((g) => {
+    const answer = (fake) => guard(async (event) => {
+      event.target.disabled = true;
+      await api(`sessions/${current}/answer`, 'POST', { ids: g.open, fake });
+    });
+    const json = JSON.stringify({ chainId: g.chainId, ...g.request }, null, 2);
+    const raw = el('details', {}, el('summary', { className: 'small dim' }, 'Raw JSON'), el('pre', { className: 'mono' }, json));
+    raw.dataset.key = g.key; raw.open = opened.has(g.key);
+    const list = el('dl');
+    for (const f of g.decoded.fields) list.append(el('dt', {}, f.name), el('dd', { className: 'mono' }, f.value, f.note ? el('span', { className: 'note' + (f.alarm ? ' alarm' : '') }, '  ' + f.note) : null));
+    const done = [g.fake && `fake signatures sent: ${g.fake}`, g.rejected && `rejected: ${g.rejected}`].filter(Boolean).join(', ');
+    return el('article', { className: 'card ' + g.decoded.risk },
+      el('div', { className: 'row wrap' }, el('h2', { className: 'grow' }, g.decoded.title),
+        g.open.length && live ? el('span', { className: 'badge wait' }, 'waiting for you') : null,
+        el('span', { className: 'small dim' }, time(g.first) + (g.count > 1 ? `, ${g.count} times, last at ${time(g.last)}` : ''))),
+      el('div', { className: 'mono dim' }, `${g.request.method} · ${g.chainId}`), list, raw,
+      el('div', { className: 'row wrap' },
+        g.open.length && live ? el('button', { className: 'main', textContent: 'Fake sign', title: 'Send zeros instead of a signature and see what the site asks for next', onclick: answer(true) }) : null,
+        g.open.length && live ? el('button', { textContent: 'Reject', onclick: answer(false) }) : null,
+        el('span', { className: 'small dim grow' }, done),
+        el('button', { className: 'link', textContent: 'Copy JSON', onclick: guard(() => copy(json)) })));
+  }));
+  if (live && !groups.length) $('cards').append(el('p', { className: 'dim' }, 'Connected. Signature requests will appear here.'));
+}
+function renderLog() {
+  $('log-box').hidden = !events.length; $('log-count').textContent = events.length;
+  const done = $('log').childElementCount;
+  if (done > events.length || $('log').dataset.session !== current) $('log').replaceChildren();
+  $('log').dataset.session = current || '';
+  $('log').append(...events.slice($('log').childElementCount).map(logLine));
+}
+function logLine(e) {
+  const method = e.type === 'request' ? e.data.params.request.method : e.type === 'responded' ? e.data.method : '';
+  const name = e.type === 'responded' && e.data.fake ? 'Fake signature sent' : EVENT[e.type] || e.type;
+  return el('details', {}, el('summary', {}, el('span', { className: 'mono dim' }, time(e.t) + ' '), name, el('span', { className: 'mono' }, method && ' ' + method)),
+    el('pre', { className: 'mono' }, JSON.stringify(e.data, null, 2)));
+}
+
+// ---- input ----
+async function readQr(file) {
+  const { uri } = await api('qr', 'POST', file);
+  setLink(uri); toast('QR code read, press Connect');
+}
+function setLink(link) { showTab('requests'); $('uri').value = link; $('uri').focus(); }
+$('connect').onsubmit = guard(async () => {
+  const { id } = await api('sessions', 'POST', { uri: $('uri').value, wallets: chosen() });
+  $('uri').value = '';
+  await refresh(); await openSession(id);
+});
+$('qr-pick').onclick = () => $('qr-file').click();
+$('qr-file').onchange = guard(async (e) => { const file = e.target.files[0]; if (file) await readQr(file); e.target.value = ''; });
+$('wallet-add').onclick = guard(async () => { await addWallets($('wallet-input').value); $('wallet-input').value = ''; });
+$('stop').onclick = guard(() => api(`sessions/${current}/stop`, 'POST'));
+$('need-ok').onclick = guard(async () => {
+  if (!chosen().length) throw new Error('Select a wallet first');
+  await api(`sessions/${current}/wallets`, 'POST', chosen());
+});
+$('mode').onchange = guard(async () => {
+  const mode = $('mode').value;
+  const live = state.sessions.find((s) => s.id === current && s.status !== 'ended');
+  if (live) await api(`sessions/${current}/mode`, 'POST', mode);
+  if (state.settings.project_id) { state.settings.mode = mode; await api('settings', 'PUT', state.settings); }
+});
+$('settings-toggle').onclick = () => showSettings($('settings').hidden);
+function showSettings(open) {
+  if (open) showTab('settings'); else if (document.body.dataset.tab === 'settings') showTab('requests');
+  $('settings').hidden = !open; $('settings-toggle').setAttribute('aria-expanded', open); }
+$('settings-save').onclick = guard(async () => {
+  const settings = { ...state.settings, project_id: $('project-id').value.trim(), wallet_name: $('wallet-name').value };
+  await api('settings', 'PUT', settings);
+  state.settings = settings; showSettings(false); toast('Saved');
+});
+// Ctrl+V anywhere: a QR picture or a wc: link goes to the link field, addresses become wallets.
+// Any other text pasted into a field is left to the browser.
+document.addEventListener('paste', (e) => {
+  const file = [...e.clipboardData.files].find((f) => f.type.startsWith('image/'));
+  const text = e.clipboardData.getData('text').trim();
+  const isLink = /^wc:|[?&]uri=wc/.test(text), inField = e.target.matches?.('input, textarea');
+  let action;
+  if (file) action = () => readQr(file);
+  else if (isLink) action = () => setLink(text);
+  else if (text && !inField) action = () => addWallets(text);
+  else return;
+  guard(action)(e);
+});
+document.addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('drag'); });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('drag'); });
+document.addEventListener('drop', guard(async (e) => {
+  document.body.classList.remove('drag');
+  const file = e.dataTransfer.files[0]; if (file) await readQr(file);
+}));
+
+async function refresh() {
+  state = await api('state');
+  $('project-id').value = state.settings.project_id;
+  $('wallet-name').replaceChildren(...state.wallet_names.map((name) => el('option', {}, name)));
+  if (state.settings.wallet_name) $('wallet-name').value = state.settings.wallet_name;
+  for (const family in selected) if (!state.wallets.some((w) => w.address === selected[family])) delete selected[family];
+  renderWallets(); render(); loadBalances();
+}
+let frame = 0;
+function onUpdate({ session, event, index: position }) {
+  const index = state.sessions.findIndex((s) => s.id === session.id);
+  if (index < 0) state.sessions.unshift(session); else state.sessions[index] = session;
+  if (session.id === current) events[position] = event;
+  if (event.type === 'approved') renderWallets();
+  frame ||= requestAnimationFrame(() => { frame = 0; render(); });
+}
+guard(async () => {
+  try { Object.assign(selected, JSON.parse(localStorage.selected || '{}')); } catch {}
+  const stream = new EventSource('/api/events');
+  const reload = guard(async () => { await refresh(); if (current) await openSession(current); });
+  stream.onopen = reload;   // also after the program was restarted
+  stream.addEventListener('resync', reload);
+  stream.onmessage = (message) => onUpdate(JSON.parse(message.data));
+  await refresh();
+  if (!state.settings.project_id) showSettings(true);
+})();
+</script>
+</body>
+</html>

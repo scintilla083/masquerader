@@ -1,0 +1,10 @@
+{
+  "secretKey": "0303030303030303030303030303030303030303030303030303030303030303",
+  "peerPublicKey": "ac01b2209e86354fb853237b5de0f4fab13c7fcbf433a61c019369617fecf10b",
+  "publicKey": "5dfedd3b6bd47f6fa28ee15d969d5bb0ea53774d488bdaf9df1c6e0124b3ef22",
+  "symKey": "9cf26ebf67ed6ea04189cd1fd95f90d8af1afc95c8f30cbb152752b37b3adb11",
+  "topic": "62d86dc9174aadadeb2e85d6c903603f53faada4ed7d8db81126cd2955e875ab",
+  "message": "{\"id\":1,\"héllo\":\"✓\"}",
+  "envelope": "AAUFBQUFBQUFBQUFBYFZlwKvTEGbMkPvsTS3llfhrF+LenR6GnIfQl3sLiTJGaxISsaVMA==",
+  "jwt": "eyJhbGciOiJFZERTQSIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJkaWQ6a2V5Ono2TWt3VkRmQ2c5TGJiWTZ4akgzRVprOFlTRlFadWpWNVk0eTFaV2VFUjl0RGlOMyIsInN1YiI6InN1YiIsImF1ZCI6IndzczovL3JlbGF5LndhbGxldGNvbm5lY3Qub3JnIiwiaWF0IjoxNzAwMDAwMDAwLCJleHAiOjE3MDAwODY0MDB9.VYLCMmZWPlCUJzdbov8U9-7MpPCbMZNnd7gjF5H6_epMhooytE46WeimYJSRiudiR4wAYJaDQyY_6cfjvhUgBA"
+}

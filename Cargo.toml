@@ -1,0 +1,43 @@
+[package]
+name = "masquerader"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "WalletConnect v2 wallet simulator: connect as any address, log every request, never sign"
+license = "MIT"
+repository = "https://github.com/scintilla083/masquerader"
+keywords = ["walletconnect", "ethereum", "tron", "phishing", "web3"]
+
+[dependencies]
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+bs58 = { version = "0.5", features = ["check"] }
+chacha20poly1305 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+ed25519-dalek = "2"
+futures-util = "0.3"
+getrandom = "0.3"
+hex = "0.4"
+hkdf = "0.12"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
+num-bigint = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rxing = { version = "0.9", default-features = false, features = ["image", "decoders", "encoding_rs", "qrcode"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+sha3 = "0.10"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "sync", "time", "signal", "process"] }
+tokio-tungstenite = { version = "0.26", features = ["rustls-tls-webpki-roots"] }
+url = "2"
+x25519-dalek = { version = "2", features = ["static_secrets"] }
+
+[profile.release]
+strip = true
+
+# Picture processing is unusably slow without optimisation.
+[profile.dev.package.image]
+opt-level = 3
+[profile.dev.package.rxing]
+opt-level = 3
