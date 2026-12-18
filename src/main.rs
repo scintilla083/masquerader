@@ -50,12 +50,24 @@ struct Options {
     console: cli::Start,
 }
 
-fn parse_options() -> Result<Options> {
+/// Where programs keep their data on this system.
+fn data_folder() -> Result<PathBuf> {
     let home = env::home_dir().context("home directory not found")?;
+    let parent = if cfg!(windows) {
+        "AppData/Local"
+    } else if cfg!(target_os = "macos") {
+        "Library/Application Support"
+    } else {
+        ".local/share"
+    };
+    Ok(home.join(parent).join("masquerader"))
+}
+
+fn parse_options() -> Result<Options> {
     let mut options = Options {
         face: Face::Tab,
         port: 8787,
-        data: home.join(".local/share/masquerader"),
+        data: data_folder()?,
         open_browser: true,
         console: cli::Start::default(),
     };

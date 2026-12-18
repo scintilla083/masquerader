@@ -1,0 +1,83 @@
+# A tag like v0.1.0 publishes a release. A manual run only builds and tests.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest, targets: x86_64-unknown-linux-musl }
+          - { name: linux-arm64, os: ubuntu-24.04-arm, targets: aarch64-unknown-linux-musl }
+          - { name: windows-x86_64, os: windows-latest, targets: x86_64-pc-windows-msvc }
+          - { name: macos-universal, os: macos-latest, targets: "aarch64-apple-darwin x86_64-apple-darwin" }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGETS: ${{ matrix.targets }}
+      NAME: masquerader-${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - run: rustup target add $TARGETS
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo test --locked
+      - name: Build
+        run: |
+          # No separate Visual C++ runtime is needed on Windows.
+          if [ "$RUNNER_OS" = Windows ]; then export RUSTFLAGS="-C target-feature=+crt-static"; fi
+          for target in $TARGETS; do cargo build --release --locked --target "$target"; done
+          mkdir -p "dist/$NAME"
+          cp README.md LICENSE "dist/$NAME"
+          case "$RUNNER_OS" in
+            macOS) lipo -create -output "dist/$NAME/masquerader" target/*-apple-darwin/release/masquerader ;;
+            Windows) cp target/*/release/masquerader.exe "dist/$NAME" ;;
+            *) cp target/*-musl/release/masquerader "dist/$NAME" ;;
+          esac
+      - name: Start the program
+        run: |
+          app=--app; if [ "$RUNNER_OS" = Linux ]; then app=; fi
+          python3 tests/smoke.py "dist/$NAME/masquerader" $app
+      - if: runner.os == 'macOS'
+        run: |
+          lipo -info "dist/$NAME/masquerader"
+          codesign --verify --verbose "dist/$NAME/masquerader"
+      - name: Pack
+        run: |
+          cd dist
+          if [ "$RUNNER_OS" = Windows ]; then 7z a "$NAME.zip" "$NAME"; else tar -czf "$NAME.tar.gz" "$NAME"; fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/masquerader-*.*
+          if-no-files-found: error
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          cd dist
+          sha256sum masquerader-* > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Masquerader $GITHUB_REF_NAME" \
+            --notes-file ../docs/release-notes.md masquerader-* SHA256SUMS

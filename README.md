@@ -49,6 +49,22 @@ impersonation shows you the page as another wallet; Masquerader also keeps the w
 
 ## Install
 
+Download a build from the [latest release](https://github.com/scintilla083/masquerader/releases/latest)
+and unpack it. Nothing else has to be installed, only the small window needs Chrome, Edge or Brave.
+
+| System | File |
+|---|---|
+| Windows 10 and 11 | `masquerader-windows-x86_64.zip` |
+| macOS 11 and newer, Apple silicon and Intel | `masquerader-macos-universal.tar.gz` |
+| Linux, any distribution | `masquerader-linux-x86_64.tar.gz` or `masquerader-linux-arm64.tar.gz` |
+
+The builds are not signed with a paid certificate, so the system may warn you on the first start:
+
+- **Windows:** More info → Run anyway.
+- **macOS:** run `xattr -d com.apple.quarantine masquerader` once in the unpacked folder.
+
+Every release has a `SHA256SUMS` file. To build it yourself with Rust:
+
 ```bash
 cargo install --git https://github.com/scintilla083/masquerader
 ```
@@ -155,8 +171,9 @@ for the transaction on chain, will notice.
 
 ## Logs
 
-Each session is a JSONL file in `~/.local/share/masquerader/sessions`, one `{t, type, data}` event per
-line. Requests are stored unchanged, so the file works as evidence and is easy to process:
+Each session is a JSONL file, one `{t, type, data}` event per line. The program prints the folder when it
+starts: `~/.local/share/masquerader/sessions` on Linux, `~/Library/Application Support/masquerader/sessions`
+on macOS, `%LOCALAPPDATA%\masquerader\sessions` on Windows. Requests are stored unchanged, so the file works as evidence and is easy to process:
 
 ```bash
 jq -c 'select(.type == "request") | .data.params.request' session.jsonl

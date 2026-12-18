@@ -70,7 +70,9 @@ pub async fn run(hub: Arc<Hub>, start: Start) -> Result<()> {
         needs_wallet: false,
         requests: Vec::new(),
         numbers: HashMap::new(),
-        color: std::io::stdout().is_terminal() && std::env::var_os("NO_COLOR").is_none(),
+        color: std::io::stdout().is_terminal()
+            && std::env::var_os("NO_COLOR").is_none()
+            && enable_colors(),
     };
     for address in &start.wallets {
         console.add_wallets(address)?;
@@ -104,6 +106,27 @@ pub async fn run(hub: Arc<Hub>, start: Start) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(not(windows))]
+fn enable_colors() -> bool {
+    true
+}
+
+/// The classic Windows console prints colour codes as text until it is asked to interpret them.
+#[cfg(windows)]
+fn enable_colors() -> bool {
+    #[link(name = "kernel32")]
+    unsafe extern "system" {
+        safe fn GetStdHandle(id: u32) -> isize;
+        safe fn GetConsoleMode(console: isize, mode: &mut u32) -> i32;
+        safe fn SetConsoleMode(console: isize, mode: u32) -> i32;
+    }
+    const STDOUT: u32 = -11_i32 as u32;
+    const VIRTUAL_TERMINAL: u32 = 4;
+    let console = GetStdHandle(STDOUT);
+    let mut mode = 0;
+    GetConsoleMode(console, &mut mode) != 0 && SetConsoleMode(console, mode | VIRTUAL_TERMINAL) != 0
 }
 
 /// Reads in a plain thread, because a blocked stdin must not delay the exit.
