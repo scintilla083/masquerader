@@ -189,11 +189,13 @@ fn pick_wallets(hub: &Hub, addresses: &[String]) -> Result<Vec<Wallet>, ApiError
 struct Connect {
     uri: String,
     wallets: Vec<String>,
+    /// The saved setting by default.
+    mode: Option<Mode>,
 }
 
 async fn connect(State(hub): Shared, Json(request): Json<Connect>) -> ApiResult {
     let wallets = pick_wallets(&hub, &request.wallets)?;
-    let mode = hub.settings().mode;
+    let mode = request.mode.unwrap_or(hub.settings().mode);
     let id = engine::connect(&hub, &request.uri, wallets, mode).map_err(bad_request)?;
     Ok(Json(json!({"id": id})))
 }

@@ -6,7 +6,7 @@ rust-version = "1.88"
 description = "WalletConnect v2 wallet simulator: connect as any address, log every request, never sign"
 license = "MIT"
 repository = "https://github.com/scintilla083/masquerader"
-keywords = ["walletconnect", "ethereum", "tron", "phishing", "web3"]
+keywords = ["walletconnect", "mcp", "ethereum", "phishing", "web3"]
 
 [dependencies]
 anyhow = "1"
@@ -23,6 +23,7 @@ hkdf = "0.12"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "gif"] }
 num-bigint = "0.4"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rmcp = { version = "3", default-features = false, features = ["server", "macros", "transport-io", "schemars"] }
 rxing = { version = "0.9", default-features = false, features = ["image", "decoders", "encoding_rs", "qrcode"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }

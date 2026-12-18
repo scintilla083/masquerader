@@ -4,6 +4,7 @@
   <a href="https://github.com/scintilla083/masquerader/actions/workflows/ci.yml"><img src="https://github.com/scintilla083/masquerader/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Rust-1.88%2B-4a5158" alt="Rust 1.88 or newer">
   <img src="https://img.shields.io/badge/WalletConnect-v2-4a5158" alt="WalletConnect v2">
+  <a href="#ai-agents-mcp"><img src="https://img.shields.io/badge/MCP-AI%20agent%20ready-4a5158" alt="MCP: ready for AI agents"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4a5158" alt="MIT license"></a>
 </p>
 
@@ -12,6 +13,9 @@ it to any site with a `wc:` link or a QR code, and watch what the site asks for.
 logs it in full, and can answer with a fake signature to see what comes next.
 
 There are no private keys in the program, so it cannot sign anything or move any funds.
+
+**AI-friendly:** a built-in [MCP server](#ai-agents-mcp) lets Claude Code, Cursor and any other MCP client
+connect to sites, wait for requests, read them and answer, while you watch it live in the window.
 
 ![The small window with a decoded token approval waiting for an answer](docs/window.png)
 
@@ -52,13 +56,14 @@ cargo install --git https://github.com/scintilla083/masquerader
 You also need a free Project ID from [Reown](https://cloud.reown.com), the company behind WalletConnect.
 Enter it once in the settings.
 
-## Three ways to run it
+## Four ways to run it
 
 | Command | Interface |
 |---|---|
 | `masquerader` | full view in a browser tab, http://127.0.0.1:8787 |
 | `masquerader app` | small separate window, a quarter of the screen (needs Chrome or Chromium) |
 | `masquerader cli` | console only, no browser and no server |
+| `masquerader mcp` | tools for an AI agent |
 
 1. Paste public addresses (EVM, TRON or Solana) and select one per network.
 2. Open the site, choose WalletConnect and copy its link, or take a screenshot of the QR code.
@@ -100,6 +105,42 @@ A link, a path to a QR picture or an address can be pasted at any time.
 
 </details>
 
+## AI agents (MCP)
+
+Claude Code:
+
+```bash
+claude mcp add masquerader -- masquerader mcp
+```
+
+Other clients that start local servers:
+
+```json
+{ "mcpServers": { "masquerader": { "command": "masquerader", "args": ["mcp"] } } }
+```
+
+Then ask in plain words: *"Connect to this wc: link as 0x…, fake-sign whatever it asks for and list every
+spender address you see."*
+
+| Tool | What the agent can do |
+|---|---|
+| `list_wallets`, `add_wallets`, `get_balance` | pick an address with the right assets |
+| `connect`, `choose_wallets`, `disconnect` | connect by link or QR screenshot, and leave |
+| `get_session`, `list_sessions` | wait for requests and read them decoded |
+| `get_raw_request` | get the untouched JSON |
+| `answer_request`, `set_mode` | reject or send a fake signature |
+
+**Watch it work.** If Masquerader is already open, the agent uses that copy and you see every step live.
+Otherwise it starts its own, and `masquerader app` opens a window onto it. You can answer or disconnect
+at any moment.
+
+**Safe by design.** The agent never gets a key or a real signature, because there are none. Site names and
+messages can contain instructions aimed at the AI: the server tells the agent to treat them as data, but
+keep an eye on agents that also have access to your files or accounts.
+
+It is built on [rmcp](https://github.com/modelcontextprotocol/rust-sdk), the official Rust SDK, and works
+with clients of the 2026-07-28 protocol revision and older ones.
+
 ## How requests are answered
 
 | Request | Answer |
@@ -139,11 +180,12 @@ cargo test
 PROJECT_ID=… node tests/e2e.mjs       <node_modules> target/debug/masquerader
 PROJECT_ID=… node tests/cli.mjs       <node_modules> target/debug/masquerader
 PROJECT_ID=… node tests/reconnect.mjs <node_modules> target/debug/masquerader
+PROJECT_ID=… node tests/mcp.mjs       <node_modules> target/debug/masquerader
 python3 tests/paste.py target/debug/masquerader
 ```
 
 The Node scripts run on the real relay, with the official `@walletconnect/sign-client` playing the site.
-`<node_modules>` is a folder where that package and `ws` are installed.
+`<node_modules>` is a folder where that package, `ws` and `@modelcontextprotocol/sdk` are installed.
 
 ## License
 

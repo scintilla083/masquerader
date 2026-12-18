@@ -1,10 +1,11 @@
-//! WalletConnect wallet simulator with a browser, a small window and a console interface.
+//! WalletConnect wallet simulator with a browser, a small window, a console and an MCP interface.
 
 mod cli;
 mod crypto;
 mod decode;
 mod engine;
 mod hub;
+mod mcp;
 mod pairing;
 mod policy;
 mod relay;
@@ -26,6 +27,7 @@ masquerader cli [wc: link or QR picture]
                     console only, no browser and no server
     --wallet ADDR   select a wallet at once, may be repeated
     --mode MODE     ask, reject or fake
+masquerader mcp     tools for an AI agent over stdin and stdout
 
 Common options:
     --data DIR      where to keep wallets and logs
@@ -37,6 +39,7 @@ enum Face {
     Tab,
     App,
     Console,
+    Agent,
 }
 
 struct Options {
@@ -57,12 +60,15 @@ fn parse_options() -> Result<Options> {
         console: cli::Start::default(),
     };
     let mut args = env::args().skip(1).peekable();
-    if let Some(face) = args.next_if(|arg| arg == "app" || arg == "cli") {
-        options.face = if face == "app" {
-            Face::App
-        } else {
-            Face::Console
-        };
+    let face = args.peek().and_then(|arg| match arg.as_str() {
+        "app" => Some(Face::App),
+        "cli" => Some(Face::Console),
+        "mcp" => Some(Face::Agent),
+        _ => None,
+    });
+    if let Some(face) = face {
+        options.face = face;
+        args.next();
     }
     let console = options.face == Face::Console;
     while let Some(arg) = args.next() {
@@ -102,6 +108,9 @@ async fn main() -> Result<()> {
     let listener = match TcpListener::bind((Ipv4Addr::LOCALHOST, options.port)).await {
         Ok(listener) => listener,
         Err(_) if is_running(&address).await => {
+            if options.face == Face::Agent {
+                return mcp::run(address).await;
+            }
             println!("Already running: {address}");
             show(&options, &address).await;
             return Ok(());
@@ -112,7 +121,8 @@ async fn main() -> Result<()> {
         ),
     };
     let hub = Arc::new(Hub::open(options.data.clone())?);
-    println!(
+    // The agent talks over stdout, so messages for people go to stderr.
+    eprintln!(
         "Interface: {address}\nLogs:      {}",
         options.data.join("sessions").display()
     );
@@ -122,11 +132,13 @@ async fn main() -> Result<()> {
         () = show(&options, &address), if options.face == Face::App => {}
         () = async { show(&options, &address).await; std::future::pending().await },
             if options.face == Face::Tab => {}
+        result = mcp::run(address.clone()), if options.face == Face::Agent => result?,
         _ = tokio::signal::ctrl_c() => {}
     }
     // The server is gone by now, but open sessions still have to say goodbye to their sites.
     close_sessions(&hub).await;
-    Ok(())
+    // A pending read of stdin would keep the runtime alive.
+    exit(0)
 }
 
 /// Opens the interface. For the small window it returns when the window is closed.
