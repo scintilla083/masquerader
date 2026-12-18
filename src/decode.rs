@@ -530,7 +530,7 @@ mod tests {
     fn approve_data() -> String {
         format!(
             "095ea7b3{:0>64}{}",
-            &SPENDER[2..].to_lowercase(),
+            SPENDER[2..].to_lowercase(),
             "f".repeat(64)
         )
     }
