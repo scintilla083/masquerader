@@ -40,7 +40,11 @@ jobs:
           mkdir -p "dist/$NAME"
           cp README.md LICENSE "dist/$NAME"
           case "$RUNNER_OS" in
-            macOS) lipo -create -output "dist/$NAME/masquerader" target/*-apple-darwin/release/masquerader ;;
+            macOS)
+              lipo -create -output "dist/$NAME/masquerader" target/*-apple-darwin/release/masquerader
+              # An ad-hoc signature: the linker signs only the Apple silicon half.
+              codesign --force --sign - "dist/$NAME/masquerader"
+              ;;
             Windows) cp target/*/release/masquerader.exe "dist/$NAME" ;;
             *) cp target/*-musl/release/masquerader "dist/$NAME" ;;
           esac
@@ -52,6 +56,11 @@ jobs:
         run: |
           lipo -info "dist/$NAME/masquerader"
           codesign --verify --verbose "dist/$NAME/masquerader"
+          if arch -x86_64 /usr/bin/true; then
+            arch -x86_64 "dist/$NAME/masquerader" --help && echo "Intel half OK"
+          else
+            echo "Intel half not started: no Rosetta here"
+          fi
       - name: Pack
         run: |
           cd dist
